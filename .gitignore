@@ -1,0 +1,12 @@
+# secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+
+# macOS
+.DS_Store
+
+# personal skills, not part of this project
+.claude/
