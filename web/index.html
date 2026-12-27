@@ -1,9 +1,44 @@
-<input id="box" placeholder="Type something">
-<button id="send">Send</button>
-<pre id="log"></pre>
+<button id="startButton">Start talking</button>
+<button id="stopButton" disabled>Stop</button>
+<p id="status">Mic is off</p>
 
 <script>
-  const socket = new WebSocket("ws://localhost:8000/ws");
-  socket.onmessage = (event) => { log.textContent += event.data + "\n"; };
-  document.getElementById("send").onclick = () => socket.send(box.value);
+  const startButton = document.getElementById("startButton");
+  const stopButton = document.getElementById("stopButton");
+  const statusLine = document.getElementById("status");
+  let micStream, audioContext, socket;
+
+  function stopMic() {
+    if (!micStream) return;  //already off
+    micStream.getTracks().forEach((track) => track.stop());  // releases the mic
+    audioContext.close();
+    micStream = null;
+    startButton.disabled = false;
+    stopButton.disabled = true;
+    statusLine.textContent = "Mic is off";
+  }
+
+  startButton.onclick = async () => {
+    startButton.disabled = true;  //no second clicks
+    audioContext = new AudioContext({ sampleRate: 16000 });
+    await audioContext.audioWorklet.addModule("/mic.js");
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true } });
+
+    socket = new WebSocket(`ws://${location.host}/ws`);
+    socket.onclose = stopMic;  //no connection, no mic
+
+    const processor = new AudioWorkletNode(audioContext, "mic-processor");
+    processor.port.onmessage = (event) => {
+      if (socket.readyState === WebSocket.OPEN) socket.send(event.data);
+    };
+    audioContext.createMediaStreamSource(micStream).connect(processor);
+
+    stopButton.disabled = false;
+    statusLine.textContent = "Mic is ON";
+  };
+
+  stopButton.onclick = () => {
+    stopMic();
+    socket.close();
+  };
 </script>
