@@ -10,3 +10,8 @@ __pycache__/
 
 # personal skills, not part of this project
 .claude/
+
+# audio output files
+*.wav
+
+nios_gemini/

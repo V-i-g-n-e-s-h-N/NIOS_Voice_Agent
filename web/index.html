@@ -1,0 +1,9 @@
+<input id="box" placeholder="Type something">
+<button id="send">Send</button>
+<pre id="log"></pre>
+
+<script>
+  const socket = new WebSocket("ws://localhost:8000/ws");
+  socket.onmessage = (event) => { log.textContent += event.data + "\n"; };
+  document.getElementById("send").onclick = () => socket.send(box.value);
+</script>
