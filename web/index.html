@@ -1,6 +1,7 @@
 <button id="startButton">Start talking</button>
 <button id="stopButton" disabled>Stop</button>
 <p id="status">Mic is off</p>
+<pre id="transcript"></pre>
 
 <script>
   const startButton = document.getElementById("startButton");
@@ -8,10 +9,33 @@
   const statusLine = document.getElementById("status");
   let micStream, audioContext, socket;
 
+  let speakerContext, scheduledChunks, nextStart;
+
+  function playChunk(bytes) {
+    const samples = new Int16Array(bytes);
+    const sound = speakerContext.createBuffer(1, samples.length, 24000);
+    sound.getChannelData(0).set(Float32Array.from(samples, (sample) => sample / 32768));
+
+    const player = speakerContext.createBufferSource();
+    player.buffer = sound;
+    player.connect(speakerContext.destination);
+    nextStart = Math.max(nextStart, speakerContext.currentTime);
+    player.start(nextStart);       // start when the previous chunk ends
+    nextStart += sound.duration;
+    scheduledChunks.push(player);
+  }
+
+  function stopPlaying() {
+    scheduledChunks.forEach((player) => player.stop());
+    scheduledChunks = [];
+    nextStart = 0;
+  }
+
   function stopMic() {
     if (!micStream) return;  //already off
     micStream.getTracks().forEach((track) => track.stop());  // releases the mic
     audioContext.close();
+    speakerContext.close();  
     micStream = null;
     startButton.disabled = false;
     stopButton.disabled = true;
@@ -23,9 +47,18 @@
     audioContext = new AudioContext({ sampleRate: 16000 });
     await audioContext.audioWorklet.addModule("/mic.js");
     micStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true } });
+    speakerContext = new AudioContext({ sampleRate: 24000 });
+    scheduledChunks = [];
+    nextStart = 0;
 
     socket = new WebSocket(`ws://${location.host}/ws`);
     socket.onclose = stopMic;  //no connection, no mic
+        socket.binaryType = "arraybuffer";
+    socket.onmessage = (event) => {
+      if (typeof event.data !== "string") return playChunk(event.data);
+      if (event.data === "[interrupted]") stopPlaying();
+      document.getElementById("transcript").textContent += event.data + "\n";
+    };
 
     const processor = new AudioWorkletNode(audioContext, "mic-processor");
     processor.port.onmessage = (event) => {
