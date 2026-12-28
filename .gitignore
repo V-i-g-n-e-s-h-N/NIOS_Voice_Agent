@@ -10,6 +10,7 @@ __pycache__/
 
 # personal skills, not part of this project
 .claude/
+.vscode/
 
 # audio output files
 *.wav

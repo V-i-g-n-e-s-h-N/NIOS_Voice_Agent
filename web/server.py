@@ -45,7 +45,6 @@ config = {
 
 app = FastAPI()
 
-
 @app.get("/")
 async def home_page():
     return FileResponse("web/index.html")
@@ -56,8 +55,8 @@ async def mic_script():
 
 async def browser_to_gemini(websocket, session):
     while True:
-        audio_chunk = await websocket.receive_bytes()          # A: who does the audio come from?
-        await session.send_realtime_input(audio=types.Blob(data=audio_chunk, mime_type="audio/pcm;rate=16000"))  # B: who gets it?
+        audio_chunk = await websocket.receive_bytes()        
+        await session.send_realtime_input(audio=types.Blob(data=audio_chunk, mime_type="audio/pcm;rate=16000")) 
 
 
 async def gemini_to_browser(websocket, session):
