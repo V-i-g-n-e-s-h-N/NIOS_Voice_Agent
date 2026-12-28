@@ -30,6 +30,8 @@ python rag/embed.py
 
 ## Run
 
+On a Mac, double-click `start.command`. It starts the tutor and opens the page. Or run it yourself:
+
 ```
 python pipecat_bot/bot.py -t webrtc
 ```
