@@ -57,7 +57,9 @@ rm data/conversation.json
 ## Update the material
 
 Add new links, subjects, and languages to `rag/subjects.py`. The voice model may be multilingual but the NIOS content may be language-specific. 
+
 Run `ingest.py` and then `embed.py` again. Downloaded files are kept in `data/`, so delete a file there to download it again.
+
 A new subject is a new entry in `SUBJECTS` in `rag/subjects.py`. If its files have a different layout, `rag/chunking.py` may need changes too.
 
 ## Note
