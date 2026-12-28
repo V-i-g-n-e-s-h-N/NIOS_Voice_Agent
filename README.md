@@ -1,9 +1,13 @@
 # NIOS Voice Tutor
 
 A voice tutor and analyzer for NIOS subjects, starting with Class 10 Home Science (216) in English. 
+
 Use this for discussing questions and ideas regarding the syllabus. 
+
 The answers are based on the NIOS material. 
+
 The next session continues from the last one. What you and the tutor say is saved as text in `data/conversation.json`, up to some number of questions. Audio is never saved. 
+
 There is one memory for the whole computer, so delete it before someone else uses the tutor.
 
 ## Set up
