@@ -1,6 +1,6 @@
 # NIOS Voice Tutor
 
-A voice tutor and analyzer for NIOS subjects, starting with Class 10 Home Science (216) in English. 
+A voice tutor and analyzer for NIOS subjects, starting with Class 10 Home Science (216) in English. Extendable to other education boards, subjects, and languages. 
 
 Use this for discussing questions and ideas regarding the syllabus. 
 
