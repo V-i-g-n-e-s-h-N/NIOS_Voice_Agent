@@ -4,14 +4,16 @@ import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
+from loguru import logger
 from pipecat.frames.frames import LLMRunFrame
 from pipecat.pipeline.pipeline import Pipeline
 from pipecat.pipeline.worker import PipelineWorker
 from pipecat.processors.aggregators.llm_context import LLMContext
-from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
+from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair, LLMUserAggregatorParams
 from pipecat.runner.utils import create_transport
 from pipecat.services.google.gemini_live.llm import GeminiLiveLLMService
 from pipecat.services.llm_service import FunctionCallParams
+from pipecat.turns.user_mute import AlwaysUserMuteStrategy
 from pipecat.workers.runner import WorkerRunner
 
 from memory import first_message, load_conversation, save_line
@@ -23,6 +25,11 @@ from search import search
 load_dotenv()
 
 SUBJECT = "216"  #Home Science
+#How the tutor should behave. Edit prompt.txt to change its answers
+PROMPT = (Path(__file__).parent / "prompt.txt").read_text(encoding="utf-8")
+#With laptop speakers the bot hears its own voice, interrupts itself and replies to itself. So the mic is ignored while it speaks
+#With headphones this is not needed. Add HEADPHONES=yes to .env to be able to interrupt it
+HEADPHONES = os.environ.get("HEADPHONES", "").lower() == "yes"
 
 
 async def send_chunks(params, question, collection):
@@ -71,6 +78,10 @@ async def bot(runner_args):
     #Without this, Ctrl+C waits for the browser to disconnect, and the bot keeps listening until then
     signal.signal(signal.SIGINT, stop_now)
 
+    #Show only problems in the terminal. Printing every message slows down a Windows laptop, and also shows what you said
+    logger.remove()
+    logger.add(sys.stderr, level="WARNING")
+
     transport = await create_transport(runner_args)
     llm = GeminiLiveLLMService(
         api_key=os.environ["GEMINI_API_KEY"],
@@ -78,20 +89,16 @@ async def bot(runner_args):
             model=os.environ["MODEL"],
             voice="Achird",
             language="en-IN",
-            system_instruction="You are a friendly NIOS Class 10 Home Science tutor. Speak English. Keep answers short, and speak slowly. "
-            "You do not know any facts yourself, so never answer a study or health question from memory. "
-            "Call search_textbook for every new question, even an easy one, before you say anything about it. "
-            "Answer only from its chunks, and say the lesson number. "
-            "For exam questions, call search_past_papers and say the month and year of the paper. "
-            "To test the student, call search_practice, ask one question, and wait for their answer before you give yours. "
-            "Past papers have no answers, so use search_textbook to answer them. "
-            "The searches always return something. If the chunks do not answer the question, say it is not in the NIOS material.",
+            system_instruction=PROMPT,
             #Gemini can hold 131,072 tokens. At 120,000 the oldest half is dropped, which leaves space for the next search and answer
             context_window_compression={"enabled": True, "trigger_tokens": 120000},
         ),
     )
     context = LLMContext(tools=[search_textbook, search_past_papers, search_practice])
-    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(context)
+    user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
+        context,
+        user_params=LLMUserAggregatorParams(user_mute_strategies=[] if HEADPHONES else [AlwaysUserMuteStrategy()]),
+    )
 
     pipeline = Pipeline([
         transport.input(),
